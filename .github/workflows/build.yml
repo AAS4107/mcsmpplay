@@ -45,6 +45,15 @@ jobs:
           ver=1.0.0
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ver="${GITHUB_REF_NAME#v}"; fi
           ./packaging/package.sh ${{ matrix.rid }} "$ver"
+      - name: Açılış testi (pencere çökmeden açık kalmalı)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb libice6 libsm6 libfontconfig1
+          set +e
+          xvfb-run -a timeout 30 publish/linux-x64/McsmpPlayLauncher
+          code=$?
+          echo "çıkış kodu: $code"
+          test "$code" -eq 124
       - uses: actions/upload-artifact@v4
         with:
           name: mcsmpplay-${{ matrix.rid }}
