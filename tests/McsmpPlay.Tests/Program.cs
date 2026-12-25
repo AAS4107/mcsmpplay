@@ -7,6 +7,8 @@ var failed = 0;
 void Check(string name, bool ok) { Console.WriteLine($"{(ok ? "OK  " : "HATA")} {name}"); if (!ok) failed++; }
 var dir = Directory.CreateTempSubdirectory("mcsmp").FullName;
 
+using (var client = AppInfo.CreateHttp()) Check("HTTP istemcisi kurulur", client.DefaultRequestHeaders.UserAgent.Count > 0);
+
 // servers.dat
 var dat = Path.Combine(dir, "servers.dat");
 ServerList.EnsureServer(dat, AppInfo.ServerName, AppInfo.ServerAddress);

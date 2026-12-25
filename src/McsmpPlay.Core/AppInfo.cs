@@ -20,7 +20,7 @@ public static class AppInfo
     public static HttpClient CreateHttp()
     {
         var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("AAS4107/mcsmpplay/1.0 (github.com/AAS4107/mcsmpplay)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("mcsmpplay-launcher/1.0 (github.com/AAS4107/mcsmpplay)");
         return http;
     }
 }
