@@ -1,0 +1,104 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="McsmpPlay.App.MainWindow"
+        Title="MCsmpPLAY Launcher" Width="1000" Height="640" MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Background="#0D131B">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="24,14" Background="#101824">
+      <DockPanel>
+        <TextBlock x:Name="AccountText" DockPanel.Dock="Right" VerticalAlignment="Center" Classes="muted" Text="Giriş yapılmadı" />
+        <TextBlock FontSize="24" FontWeight="Black">
+          <Run Text="MCsmp" /><Run Text="PLAY" Foreground="#22C58B" />
+        </TextBlock>
+      </DockPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Padding="24,10" Background="#101824">
+      <StackPanel Spacing="6">
+        <ProgressBar x:Name="Progress" Maximum="1" />
+        <TextBlock x:Name="StatusText" Classes="muted" Text="Hazır" />
+      </StackPanel>
+    </Border>
+
+    <TabControl x:Name="Tabs" TabStripPlacement="Left" Margin="12">
+      <TabItem Header="Oyna">
+        <Grid RowDefinitions="*,Auto" Margin="20,8">
+          <Border CornerRadius="18" Padding="36">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#123B34" Offset="0" />
+                <GradientStop Color="#14233A" Offset="0.6" />
+                <GradientStop Color="#1C1836" Offset="1" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel VerticalAlignment="Bottom" Spacing="8">
+              <TextBlock Text="MCsmpPLAY" FontSize="48" FontWeight="Black" />
+              <TextBlock Text="MCsmpPLAY.aternos.me" Classes="muted" />
+              <TextBlock x:Name="ServerText" Text="Sunucu kontrol ediliyor…" FontSize="16" />
+            </StackPanel>
+          </Border>
+          <DockPanel Grid.Row="1" Margin="0,16,0,0">
+            <Button x:Name="PlayButton" DockPanel.Dock="Right" Classes="play" Content="OYNA" Click="OnPlay" />
+            <StackPanel Spacing="6" VerticalAlignment="Center">
+              <TextBlock Text="Oyun sürümü (sunucuyla aynı olmalı)" Classes="muted" />
+              <ComboBox x:Name="VersionBox" Width="220" />
+            </StackPanel>
+          </DockPanel>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Modlar">
+        <DockPanel Margin="20,8">
+          <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="0,0,0,12"
+                     Text="İşaretli modlar oyun açılırken Modrinth'ten indirilir. Kendi eklediğin dosyalara dokunulmaz." />
+          <ScrollViewer>
+            <WrapPanel x:Name="ModPanel" />
+          </ScrollViewer>
+        </DockPanel>
+      </TabItem>
+
+      <TabItem Header="Ayarlar">
+        <StackPanel Margin="20,8" Spacing="14">
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock x:Name="RamText" Classes="title" />
+              <Slider x:Name="RamSlider" Minimum="2048" Maximum="12288" TickFrequency="512" IsSnapToTickEnabled="True" />
+              <CheckBox x:Name="AutoJoinBox" Content="Oyun açılınca MCsmpPLAY'e otomatik bağlan" />
+              <Button Content="Oyun klasörünü aç" Click="OnOpenFolder" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </TabItem>
+
+      <TabItem Header="Hesap">
+        <ScrollViewer>
+          <StackPanel Margin="20,8" Spacing="14">
+            <Border x:Name="LauncherCard" Classes="card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Launcher hesabı" Classes="title" />
+                <TextBox x:Name="EmailBox" Watermark="E-posta" />
+                <TextBox x:Name="PasswordBox" Watermark="Parola (en az 8 karakter)" PasswordChar="●" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="Giriş yap" Click="OnSignIn" />
+                  <Button Content="Kayıt ol" Click="OnSignUp" />
+                  <Button Content="Çıkış" Click="OnSignOut" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Minecraft (Microsoft) hesabı" Classes="title" />
+                <SelectableTextBlock x:Name="CodeText" Classes="muted" TextWrapping="Wrap"
+                                     Text="Oynamak için Java Edition sahibi Microsoft hesabı gerekir." />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button x:Name="MicrosoftButton" Content="Microsoft ile giriş yap" Click="OnMicrosoft" />
+                  <Button Content="Çıkış" Click="OnMicrosoftSignOut" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

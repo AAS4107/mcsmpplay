@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/McsmpPlay.App/McsmpPlay.App.csproj" />
+    <Project Path="src/McsmpPlay.Core/McsmpPlay.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/McsmpPlay.Tests/McsmpPlay.Tests.csproj" />
+  </Folder>
+</Solution>

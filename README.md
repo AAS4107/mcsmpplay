@@ -1,0 +1,34 @@
+# MCsmpPLAY Launcher
+
+C# (.NET 10, Avalonia, NuGet) ile yazılmış, `MCsmpPLAY.aternos.me` sunucusu için Minecraft: Java Edition launcher'ı.
+
+- Sunucuyu çok oyunculu listesine ekler, oyun açılınca otomatik bağlanır.
+- Fabric + Sodium, Lithium, Iris, Complementary shader, ses modları ve Replay Mod'u Modrinth'ten indirir.
+- Oyuna resmi Microsoft hesabıyla giriş yapılır (Java Edition gerekir).
+
+## İndirme
+GitHub → **Actions** → son başarılı `build` → **Artifacts**. `v1.0.0` gibi bir etiket gönderilirse **Releases** altında da yayımlanır.
+
+| Sistem | Dosya |
+|---|---|
+| Windows | `...-windows-x64.zip` → `McsmpPlayLauncher.exe` |
+| Ubuntu / Debian | `sudo apt install ./...-ubuntu-amd64.deb` |
+| Fedora | `sudo dnf install ./...-fedora-x86_64.rpm` |
+| macOS Intel / M serisi | `...-macos-intel.zip` / `...-macos-apple-silicon.zip` |
+
+macOS paketi Apple onaylı değildir: ilk açılışta Sistem Ayarları → Gizlilik ve Güvenlik → **Yine de Aç**.
+
+## Supabase (launcher hesabı)
+1. Supabase'de proje aç. Parolaları Supabase Auth karma olarak saklar.
+2. İsteğe bağlı: `supabase/schema.sql` dosyasını SQL Editor'de çalıştır.
+3. GitHub → Settings → Secrets and variables → Actions → **Variables**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
+   `service_role` anahtarını **asla** koyma.
+
+Ayar boşsa launcher hesabı ekranı gizlenir. Launcher hesabı arayüzde bir kapıdır, sunucuyu korumaz.
+
+## Android
+Bu launcher Android'de çalışmaz; Java Edition'ı Android'de açmak ayrı bir yerel çalışma ortamı gerektirir.
+
+## Geliştirme
+    dotnet run --project tests/McsmpPlay.Tests
+    dotnet run --project src/McsmpPlay.App
