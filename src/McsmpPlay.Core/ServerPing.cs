@@ -53,6 +53,38 @@ public static class ServerPing
         }
     }
 
+    /// <summary>Follows _minecraft._tcp SRV like the game does (looked up over DNS-over-HTTPS).</summary>
+    public static async Task<(string Host, int Port)> ResolveAsync(HttpClient http, string host, int port,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            var json = await http.GetStringAsync(
+                $"https://dns.google/resolve?name=_minecraft._tcp.{Uri.EscapeDataString(host)}&type=SRV", timeout.Token);
+            return ParseSrv(json) ?? (host, port);
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            ct.ThrowIfCancellationRequested();
+            return (host, port);
+        }
+    }
+
+    public static (string Host, int Port)? ParseSrv(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("Answer", out var answers)) return null;
+        foreach (var answer in answers.EnumerateArray())
+        {
+            var parts = answer.GetProperty("data").GetString()?.Split(' ');
+            if (parts is [_, _, var port, var target] && int.TryParse(port, out var number) && number is > 0 and < 65536)
+                return (target.TrimEnd('.'), number);
+        }
+        return null;
+    }
+
     public static ServerStatus Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);

@@ -4,6 +4,7 @@
     <Project Path="src/McsmpPlay.Core/McsmpPlay.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/McsmpPlay.Integration/McsmpPlay.Integration.csproj" />
     <Project Path="tests/McsmpPlay.Tests/McsmpPlay.Tests.csproj" />
   </Folder>
 </Solution>

@@ -30,6 +30,10 @@ Check("açık sunucu sürümü", up is { Online: true, GameVersion: "1.21.4", Pl
 var down = ServerPing.Parse("""{"version":{"name":"● Offline"},"players":{"online":0,"max":0}}""");
 Check("kapalı Aternos", down is { Online: false, GameVersion: null });
 
+var srv = ServerPing.ParseSrv("""{"Answer":[{"data":"0 0 41234 a.aternos.host."}]}""");
+Check("SRV kaydı okunur", srv == ("a.aternos.host", 41234));
+Check("SRV yoksa boş", ServerPing.ParseSrv("""{"Status":3}""") is null);
+
 // mod sync against a fake Modrinth
 var payload = Encoding.UTF8.GetBytes("jar");
 var hash = Convert.ToHexString(SHA512.HashData(payload)).ToLowerInvariant();
@@ -50,6 +54,23 @@ File.WriteAllText(Path.Combine(game, "mods", "elle.jar"), "x");
 await installer.SyncAsync("1.21.11", []);
 Check("kapatılan mod silinir", !File.Exists(Path.Combine(game, "mods", "a.jar")));
 Check("elle eklenen mod kalır", File.Exists(Path.Combine(game, "mods", "elle.jar")));
+
+// a dependency that pins a version wins over the newest one
+var pinned = new HttpClient(new Fake(url =>
+{
+    if (url.StartsWith("https://cdn/")) return payload;
+    string Version(string id, string file, string deps) =>
+        $$"""{"project_id":"{{id}}","version_type":"release","game_versions":["1.21.11"],"dependencies":{{deps}},"files":[{"primary":true,"filename":"{{file}}","url":"https://cdn/x","hashes":{"sha512":"{{hash}}"} }]}""";
+    if (url.Contains("/version/old")) return Encoding.UTF8.GetBytes(Version("sodium", "sodium-old.jar", "[]"));
+    var id = url.Split("/project/")[1].Split('/')[0];
+    return Encoding.UTF8.GetBytes("[" + (id == "sodium"
+        ? Version("sodium", "sodium-new.jar", "[]")
+        : Version("iris", "iris.jar", """[{"dependency_type":"required","project_id":"sodium","version_id":"old"}]""")) + "]");
+}));
+var game2 = Path.Combine(dir, "game2");
+await new ModInstaller(pinned, game2).SyncAsync("1.21.11", [new("sodium", "S", "", true), new("iris", "I", "", true)]);
+Check("sabitlenen sürüm seçilir", File.Exists(Path.Combine(game2, "mods", "sodium-old.jar"))
+    && !File.Exists(Path.Combine(game2, "mods", "sodium-new.jar")));
 
 Directory.Delete(dir, true);
 Console.WriteLine(failed == 0 ? "Tüm testler geçti." : $"{failed} test başarısız.");

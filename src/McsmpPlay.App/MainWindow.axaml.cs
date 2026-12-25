@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     readonly SupabaseAuth? _supabase;
     readonly Dictionary<string, CheckBox> _modBoxes = new();
     string? _launcherUser;
+    CancellationTokenSource? _login;
     bool _busy;
     bool _running;
 
@@ -42,8 +43,11 @@ public partial class MainWindow : Window
             _supabase = new SupabaseAuth(_http, config, Path.Combine(AppInfo.DataDir, "launcher.json"));
         LauncherCard.IsVisible = _supabase is not null;
 
+        // Never offer more memory than the computer can spare.
+        var totalMb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024);
+        RamSlider.Maximum = Math.Clamp((totalMb - 2048) / 512 * 512, 2048, 12288);
         RamSlider.Value = _settings.RamMb;
-        RamText.Text = $"Bellek: {_settings.RamMb} MB";
+        RamText.Text = $"Bellek: {(int)RamSlider.Value} MB";
         RamSlider.PropertyChanged += (_, e) =>
         {
             if (e.Property == Slider.ValueProperty) RamText.Text = $"Bellek: {(int)RamSlider.Value} MB";
@@ -67,27 +71,47 @@ public partial class MainWindow : Window
         Closing += (_, _) => Save();
     }
 
+    // Each step stands alone: one failure (no internet, damaged file) must not stop the others.
     async Task StartAsync()
     {
-        await RunAsync(async () =>
+        await RunAsync(() =>
         {
             ServerList.EnsureServer(Path.Combine(_gameDir, "servers.dat"), AppInfo.ServerName, AppInfo.ServerAddress);
-
+            return Task.CompletedTask;
+        });
+        await RunAsync(async () =>
+        {
             if (_supabase is not null) _launcherUser = await _supabase.RestoreAsync();
             ShowAccount(null);
-
-            var statusTask = ServerPing.QueryAsync(AppInfo.ServerAddress, AppInfo.ServerPort);
-            var versions = (await new FabricInstaller(_http).GetSupportedVersionNames()).ToList();
-            VersionBox.ItemsSource = versions;
-
-            var status = await statusTask;
-            ServerText.Text = status.Online
-                ? $"● Açık — {status.Players}/{status.MaxPlayers} oyuncu — {status.Version}"
-                : "○ Sunucu kapalı veya uykuda (Aternos'tan başlatılmalı)";
-
-            VersionBox.SelectedItem = new[] { status.GameVersion, _settings.Version, AppInfo.FallbackGameVersion }
-                .FirstOrDefault(v => v is not null && versions.Contains(v)) ?? versions.FirstOrDefault();
         });
+        await RunAsync(LoadVersionsAsync);
+    }
+
+    async Task LoadVersionsAsync()
+    {
+        var statusTask = QueryServerAsync();
+        List<string> versions;
+        try { versions = (await new FabricInstaller(_http).GetSupportedVersionNames()).ToList(); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            versions = [];
+            StatusText.Text = "Sürüm listesi alınamadı. OYNA'ya basınca tekrar denenecek.";
+        }
+
+        var status = await statusTask;
+        ServerText.Text = status.Online
+            ? $"● Açık — {status.Players}/{status.MaxPlayers} oyuncu — {status.Version}"
+            : "○ Sunucu kapalı veya uykuda (Aternos'tan başlatılmalı)";
+
+        VersionBox.ItemsSource = versions;
+        VersionBox.SelectedItem = new[] { status.GameVersion, _settings.Version, AppInfo.FallbackGameVersion }
+            .FirstOrDefault(v => v is not null && versions.Contains(v)) ?? versions.FirstOrDefault();
+    }
+
+    async Task<ServerStatus> QueryServerAsync()
+    {
+        var (host, port) = await ServerPing.ResolveAsync(_http, AppInfo.ServerAddress, AppInfo.ServerPort);
+        return await ServerPing.QueryAsync(host, port);
     }
 
     async void OnPlay(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
@@ -103,6 +127,7 @@ public partial class MainWindow : Window
             Tabs.SelectedIndex = 3;
             throw new InvalidOperationException("Önce Microsoft ile giriş yap.");
         }
+        if (VersionBox.SelectedItem is null) await LoadVersionsAsync();
         if (VersionBox.SelectedItem is not string gameVersion)
             throw new InvalidOperationException("Sürüm listesi alınamadı. İnterneti kontrol edip yeniden aç.");
 
@@ -171,17 +196,37 @@ public partial class MainWindow : Window
         File.WriteAllText(config, $"shaderPack={Path.GetFileName(pack)}\nenableShaders=true\n");
     }
 
-    async void OnMicrosoft(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
+    async void OnMicrosoft(object? sender, RoutedEventArgs e)
     {
-        var code = await _microsoft.BeginAsync();
-        CodeText.Text = $"{code.VerificationUri} adresine gidip şu kodu yaz: {code.UserCode}";
-        await Launcher.LaunchUriAsync(new Uri(code.VerificationUri));
-        StatusText.Text = "Tarayıcıda giriş bekleniyor…";
-        var session = await _microsoft.CompleteAsync(code);
-        CodeText.Text = $"Giriş yapıldı: {session.Name}";
-        ShowAccount(session.Name);
-        StatusText.Text = "Hazır";
-    });
+        if (_login is not null) { _login.Cancel(); return; }
+        await RunAsync(async () =>
+        {
+            using var login = _login = new CancellationTokenSource();
+            MicrosoftButton.Content = "Girişi iptal et";
+            try
+            {
+                var code = await _microsoft.BeginAsync(login.Token);
+                CodeText.Text = $"{code.VerificationUri} adresine gidip şu kodu yaz: {code.UserCode} (panoya kopyalandı)";
+                if (Clipboard is { } clipboard) await clipboard.SetTextAsync(code.UserCode);
+                await Launcher.LaunchUriAsync(new Uri(code.VerificationUri));
+                StatusText.Text = "Tarayıcıda giriş bekleniyor…";
+                var session = await _microsoft.CompleteAsync(code, login.Token);
+                CodeText.Text = $"Giriş yapıldı: {session.Name}";
+                ShowAccount(session.Name);
+                StatusText.Text = "Hazır";
+            }
+            catch (OperationCanceledException) when (login.IsCancellationRequested)
+            {
+                CodeText.Text = "Giriş iptal edildi.";
+                StatusText.Text = "Hazır";
+            }
+            finally
+            {
+                _login = null;
+                MicrosoftButton.Content = "Microsoft ile giriş yap";
+            }
+        });
+    }
 
     void OnMicrosoftSignOut(object? sender, RoutedEventArgs e)
     {
@@ -235,7 +280,7 @@ public partial class MainWindow : Window
     // One operation at a time; errors are shown instead of closing the app.
     async Task RunAsync(Func<Task> work)
     {
-        if (_busy) return;
+        if (_busy) { StatusText.Text = "Önceki işlem sürüyor, biraz bekle."; return; }
         _busy = true;
         PlayButton.IsEnabled = false;
         try { await work(); }

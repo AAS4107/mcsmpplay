@@ -40,59 +40,96 @@ public sealed class ModInstaller(HttpClient http, string gameDir)
     public async Task<List<string>> SyncAsync(string gameVersion, IEnumerable<ModInfo> selected,
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        var installed = new List<InstalledMod>();
+        // Resolve everything first, so that versions pinned by a dependency (e.g. Iris -> Sodium) win.
+        var chosen = new Dictionary<string, (JsonElement Version, string Slug, string Kind, bool Pinned)>();
         var skipped = new List<string>();
-        var seen = new HashSet<string>();
-        var queue = new Queue<(string Id, string Kind, bool Dependency)>(
-            selected.Select(m => (m.Slug, m.Kind, false)));
+        var visited = new HashSet<(string, string?)>();
+        var queue = new Queue<(string Id, string Kind, bool Dependency, string? VersionId)>(
+            selected.Select(m => (m.Slug, m.Kind, false, (string?)null)));
 
         while (queue.Count > 0)
         {
-            var (id, kind, dependency) = queue.Dequeue();
-            progress?.Report($"Mod: {id}");
-            var query = $"game_versions={Uri.EscapeDataString($"[\"{gameVersion}\"]")}";
-            if (kind == "mod") query += $"&loaders={Uri.EscapeDataString("[\"fabric\"]")}";
+            var (id, kind, dependency, versionId) = queue.Dequeue();
+            if (!visited.Add((id, versionId))) continue;
+            progress?.Report($"Mod aranıyor: {id}");
 
-            using var response = await http.GetAsync($"{Api}/project/{Uri.EscapeDataString(id)}/version?{query}", ct);
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound) { skipped.Add(id); continue; }
-            response.EnsureSuccessStatusCode();
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            var versions = doc.RootElement.EnumerateArray().ToList();
-            var version = versions.FirstOrDefault(v => v.GetProperty("version_type").GetString() == "release");
-            if (version.ValueKind == JsonValueKind.Undefined) version = versions.FirstOrDefault();
-            if (version.ValueKind == JsonValueKind.Undefined) { if (!dependency) skipped.Add(id); continue; }
+            var found = versionId is null ? null : await PinnedAsync(versionId, gameVersion, ct);
+            var pinned = found is not null;
+            found ??= await NewestAsync(id, kind, gameVersion, ct);
+            if (found is not { } version) { if (!dependency) skipped.Add(id); continue; }
 
             var projectId = version.GetProperty("project_id").GetString()!;
-            if (!seen.Add(projectId)) continue;
-
-            var files = version.GetProperty("files").EnumerateArray().ToList();
-            var file = files.FirstOrDefault(f => f.GetProperty("primary").GetBoolean());
-            if (file.ValueKind == JsonValueKind.Undefined) file = files[0];
-
-            var name = Path.GetFileName(file.GetProperty("filename").GetString()!);
-            var folder = Folder(kind);
-            await DownloadAsync(file.GetProperty("url").GetString()!,
-                file.GetProperty("hashes").GetProperty("sha512").GetString()!,
-                Path.Combine(folder, name), ct);
-            installed.Add(new InstalledMod(id, name, kind));
+            if (chosen.TryGetValue(projectId, out var current) && (current.Pinned || !pinned)) continue;
+            chosen[projectId] = (version, current.Slug ?? id, kind, pinned);
 
             foreach (var dep in version.GetProperty("dependencies").EnumerateArray())
                 if (dep.GetProperty("dependency_type").GetString() == "required"
-                    && dep.TryGetProperty("project_id", out var p) && p.GetString() is { } depId
-                    && !seen.Contains(depId))
-                    queue.Enqueue((depId, "mod", true));
+                    && dep.TryGetProperty("project_id", out var p) && p.GetString() is { } depId)
+                    queue.Enqueue((depId, "mod", true,
+                        dep.TryGetProperty("version_id", out var v) ? v.GetString() : null));
         }
 
-        RemoveStale(installed);
+        var plan = new List<(InstalledMod Mod, string Url, string Hash)>();
+        foreach (var (version, slug, kind, _) in chosen.Values)
+        {
+            var files = version.GetProperty("files").EnumerateArray().ToList();
+            var file = files.FirstOrDefault(f => f.GetProperty("primary").GetBoolean());
+            if (file.ValueKind == JsonValueKind.Undefined) file = files[0];
+            var name = Path.GetFileName(file.GetProperty("filename").GetString()!);
+            plan.Add((new InstalledMod(slug, name, kind), file.GetProperty("url").GetString()!,
+                file.GetProperty("hashes").GetProperty("sha512").GetString()!));
+        }
+
+        // Record the planned files before downloading: an interrupted run must not leave untracked jars.
+        var previous = SecureFile.Read<List<InstalledMod>>(ManifestPath) ?? [];
+        var installed = plan.Select(p => p.Mod).ToList();
+        SecureFile.Write(ManifestPath, previous.Union(installed).ToList());
+
+        foreach (var (mod, url, hash) in plan)
+        {
+            progress?.Report($"Mod indiriliyor: {mod.Slug}");
+            await DownloadAsync(url, hash, Path.Combine(Folder(mod.Kind), mod.File), ct);
+        }
+
+        RemoveStale(previous, installed);
         SecureFile.Write(ManifestPath, installed);
         return skipped;
     }
 
+    async Task<JsonElement?> NewestAsync(string id, string kind, string gameVersion, CancellationToken ct)
+    {
+        var query = $"game_versions={Uri.EscapeDataString($"[\"{gameVersion}\"]")}";
+        if (kind == "mod") query += $"&loaders={Uri.EscapeDataString("[\"fabric\"]")}";
+        if (await GetAsync($"{Api}/project/{Uri.EscapeDataString(id)}/version?{query}", ct) is not { } list)
+            return null;
+        var versions = list.EnumerateArray().ToList();
+        if (versions.Count == 0) return null;
+        var release = versions.FindIndex(v => v.GetProperty("version_type").GetString() == "release");
+        return versions[Math.Max(release, 0)];
+    }
+
+    async Task<JsonElement?> PinnedAsync(string versionId, string gameVersion, CancellationToken ct)
+    {
+        if (await GetAsync($"{Api}/version/{Uri.EscapeDataString(versionId)}", ct) is not { } version)
+            return null;
+        var fits = version.GetProperty("game_versions").EnumerateArray().Any(v => v.GetString() == gameVersion);
+        return fits ? version : null;
+    }
+
+    async Task<JsonElement?> GetAsync(string url, CancellationToken ct)
+    {
+        using var response = await http.GetAsync(url, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        return doc.RootElement.Clone();
+    }
+
     string Folder(string kind) => Path.Combine(gameDir, kind == "shader" ? "shaderpacks" : "mods");
 
-    void RemoveStale(List<InstalledMod> current)
+    void RemoveStale(List<InstalledMod> previous, List<InstalledMod> current)
     {
-        foreach (var old in SecureFile.Read<List<InstalledMod>>(ManifestPath) ?? [])
+        foreach (var old in previous)
             if (!current.Any(c => c.File == old.File && c.Kind == old.Kind))
                 File.Delete(Path.Combine(Folder(old.Kind), Path.GetFileName(old.File)));
     }
