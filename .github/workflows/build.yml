@@ -50,9 +50,13 @@ jobs:
         run: |
           sudo apt-get install -y xvfb libice6 libsm6 libfontconfig1
           set +e
-          xvfb-run -a timeout 30 publish/linux-x64/McsmpPlayLauncher
+          xvfb-run -a timeout 30 publish/linux-x64/McsmpPlayLauncher > smoke.log 2>&1
           code=$?
+          cat smoke.log
           echo "çıkış kodu: $code"
+          if [ "$code" -ne 124 ]; then
+            echo "::error title=açılış::kod $code: $(head -c 3000 smoke.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          fi
           test "$code" -eq 124
       - uses: actions/upload-artifact@v4
         with:
