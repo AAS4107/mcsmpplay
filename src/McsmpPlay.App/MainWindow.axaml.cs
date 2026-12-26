@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using CmlLib.Core;
@@ -26,7 +28,7 @@ public partial class MainWindow : Window
     readonly Settings _settings;
     readonly MicrosoftAuth _microsoft;
     readonly SupabaseAuth? _supabase;
-    readonly Dictionary<string, CheckBox> _modBoxes = new();
+    readonly Dictionary<string, ToggleSwitch> _modBoxes = new();
     string? _launcherUser;
     CancellationTokenSource? _login;
     bool _busy;
@@ -56,20 +58,38 @@ public partial class MainWindow : Window
 
         foreach (var mod in ModCatalog.All)
         {
-            var box = new CheckBox
+            var box = new ToggleSwitch
             {
-                Content = $"{mod.Title}  ·  {mod.Category}",
                 IsChecked = _settings.Mods.GetValueOrDefault(mod.Slug, mod.Default),
                 IsEnabled = mod.Slug != "fabric-api",
-                Width = 340,
+                OnContent = "Açık",
+                OffContent = "Kapalı",
             };
             _modBoxes[mod.Slug] = box;
-            ModPanel.Children.Add(box);
+            var card = new Border { Width = 262, Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(16, 12) };
+            card.Classes.Add("card");
+            var title = new TextBlock { Text = mod.Title, FontWeight = FontWeight.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
+            var category = new TextBlock { Text = mod.Category, FontSize = 12, Foreground = CategoryBrush(mod.Category) };
+            card.Child = new StackPanel { Spacing = 4, Children = { category, title, box } };
+            ModPanel.Children.Add(card);
         }
+
+        // Lets the build take screenshots of each page.
+        if (int.TryParse(Environment.GetEnvironmentVariable("MCSMP_TAB"), out var tab)) Tabs.SelectedIndex = tab;
 
         Opened += async (_, _) => await StartAsync();
         Closing += (_, _) => Save();
     }
+
+    static IBrush CategoryBrush(string category) => new SolidColorBrush(Color.Parse(category switch
+    {
+        "FPS" => "#4AF2A8",
+        "Grafik" => "#B78BFF",
+        "Görünüm" => "#6FC3FF",
+        "Ses" => "#FFC66D",
+        "Kayıt" => "#FF8A8A",
+        _ => "#8F9BBA",
+    }));
 
     // Each step stands alone: one failure (no internet, damaged file) must not stop the others.
     async Task StartAsync()

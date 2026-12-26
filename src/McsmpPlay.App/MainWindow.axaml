@@ -1,66 +1,81 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:McsmpPlay.App"
         x:Class="McsmpPlay.App.MainWindow"
-        Title="MCsmpPLAY Launcher" Width="1000" Height="640" MinWidth="860" MinHeight="560"
-        WindowStartupLocation="CenterScreen" Background="#0D131B">
+        Title="MCsmpPLAY Launcher" Width="1100" Height="700" MinWidth="940" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="#0C111F">
   <DockPanel>
-    <Border DockPanel.Dock="Top" Padding="24,14" Background="#101824">
+    <Border DockPanel.Dock="Top" Padding="24,14" Background="#0F1526" BorderBrush="#1F2942" BorderThickness="0,0,0,1">
       <DockPanel>
-        <TextBlock x:Name="AccountText" DockPanel.Dock="Right" VerticalAlignment="Center" Classes="muted" Text="Giriş yapılmadı" />
-        <TextBlock FontSize="24" FontWeight="Black">
-          <Run Text="MCsmp" /><Run Text="PLAY" Foreground="#22C58B" />
-        </TextBlock>
+        <Border DockPanel.Dock="Right" Background="#171F35" CornerRadius="18" Padding="16,8" VerticalAlignment="Center">
+          <TextBlock x:Name="AccountText" Classes="muted" TextWrapping="NoWrap" Text="Giriş yapılmadı" />
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Grid Width="34" Height="34" RowDefinitions="*,*" ColumnDefinitions="*,*">
+            <Border Background="#4AF2A8" CornerRadius="6,0,0,0" />
+            <Border Grid.Column="1" Background="#2FD38F" CornerRadius="0,6,0,0" />
+            <Border Grid.Row="1" Background="#7A5CD6" CornerRadius="0,0,0,6" />
+            <Border Grid.Row="1" Grid.Column="1" Background="#B78BFF" CornerRadius="0,0,6,0" />
+          </Grid>
+          <TextBlock FontSize="24" FontWeight="Black" VerticalAlignment="Center">
+            <Run Text="MCsmp" /><Run Text="PLAY" Foreground="#4AF2A8" />
+          </TextBlock>
+        </StackPanel>
       </DockPanel>
     </Border>
 
-    <Border DockPanel.Dock="Bottom" Padding="24,10" Background="#101824">
+    <Border DockPanel.Dock="Bottom" Padding="24,10" Background="#0F1526">
       <StackPanel Spacing="6">
-        <ProgressBar x:Name="Progress" Maximum="1" />
+        <ProgressBar x:Name="Progress" Maximum="1" MinHeight="6" CornerRadius="3" />
         <TextBlock x:Name="StatusText" Classes="muted" Text="Hazır" />
       </StackPanel>
     </Border>
 
-    <TabControl x:Name="Tabs" TabStripPlacement="Left" Margin="12">
-      <TabItem Header="Oyna">
-        <Grid RowDefinitions="*,Auto" Margin="20,8">
-          <Border CornerRadius="18" Padding="36">
-            <Border.Background>
-              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                <GradientStop Color="#123B34" Offset="0" />
-                <GradientStop Color="#14233A" Offset="0.6" />
-                <GradientStop Color="#1C1836" Offset="1" />
-              </LinearGradientBrush>
-            </Border.Background>
-            <StackPanel VerticalAlignment="Bottom" Spacing="8">
-              <TextBlock Text="MCsmpPLAY" FontSize="48" FontWeight="Black" />
-              <TextBlock Text="MCsmpPLAY.aternos.me" Classes="muted" />
-              <TextBlock x:Name="ServerText" Text="Sunucu kontrol ediliyor…" FontSize="16" />
+    <TabControl x:Name="Tabs" TabStripPlacement="Left" Margin="14">
+      <TabItem Header="▶   Oyna">
+        <Grid RowDefinitions="*,Auto" Margin="18,4,4,4">
+          <Grid>
+            <app:Landscape />
+            <StackPanel Margin="32" VerticalAlignment="Top" HorizontalAlignment="Left" Spacing="10">
+              <TextBlock Text="MCsmpPLAY" FontSize="52" FontWeight="Black" />
+              <TextBlock Text="Arkadaşlarınla aynı dünyada" FontSize="16" Foreground="#C5CDEB" />
+              <Border Background="#CC0C111F" CornerRadius="20" Padding="16,9" HorizontalAlignment="Left">
+                <TextBlock x:Name="ServerText" Text="Sunucu kontrol ediliyor…" FontSize="14" FontWeight="SemiBold" />
+              </Border>
             </StackPanel>
+          </Grid>
+          <Border Grid.Row="1" Classes="card" Margin="0,14,0,0">
+            <DockPanel>
+              <Button x:Name="PlayButton" DockPanel.Dock="Right" Classes="play" Content="OYNA" Click="OnPlay" />
+              <StackPanel Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="MCsmpPLAY.aternos.me" FontWeight="Bold" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <ComboBox x:Name="VersionBox" Width="170" PlaceholderText="Sürüm" />
+                  <TextBlock Text="sunucuyla aynı sürüm" Classes="muted" VerticalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
           </Border>
-          <DockPanel Grid.Row="1" Margin="0,16,0,0">
-            <Button x:Name="PlayButton" DockPanel.Dock="Right" Classes="play" Content="OYNA" Click="OnPlay" />
-            <StackPanel Spacing="6" VerticalAlignment="Center">
-              <TextBlock Text="Oyun sürümü (sunucuyla aynı olmalı)" Classes="muted" />
-              <ComboBox x:Name="VersionBox" Width="220" />
-            </StackPanel>
-          </DockPanel>
         </Grid>
       </TabItem>
 
-      <TabItem Header="Modlar">
-        <DockPanel Margin="20,8">
-          <TextBlock DockPanel.Dock="Top" Classes="muted" Margin="0,0,0,12"
-                     Text="İşaretli modlar oyun açılırken Modrinth'ten indirilir. Kendi eklediğin dosyalara dokunulmaz." />
+      <TabItem Header="◆   Modlar">
+        <DockPanel Margin="18,4,4,4">
+          <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,14">
+            <TextBlock Text="Modlar" Classes="page" />
+            <TextBlock Classes="muted" Text="Açık olanlar oyun başlarken Modrinth'ten indirilir. Kendi eklediğin dosyalara dokunulmaz." />
+          </StackPanel>
           <ScrollViewer>
             <WrapPanel x:Name="ModPanel" />
           </ScrollViewer>
         </DockPanel>
       </TabItem>
 
-      <TabItem Header="Ayarlar">
-        <StackPanel Margin="20,8" Spacing="14">
+      <TabItem Header="≡   Ayarlar">
+        <StackPanel Margin="18,4,4,4" Spacing="14">
+          <TextBlock Text="Ayarlar" Classes="page" />
           <Border Classes="card">
-            <StackPanel Spacing="8">
+            <StackPanel Spacing="10">
               <TextBlock x:Name="RamText" Classes="title" />
               <Slider x:Name="RamSlider" Minimum="2048" Maximum="12288" TickFrequency="512" IsSnapToTickEnabled="True" />
               <CheckBox x:Name="AutoJoinBox" Content="Oyun açılınca MCsmpPLAY'e otomatik bağlan" />
@@ -70,9 +85,10 @@
         </StackPanel>
       </TabItem>
 
-      <TabItem Header="Hesap">
+      <TabItem Header="●   Hesap">
         <ScrollViewer>
-          <StackPanel Margin="20,8" Spacing="14">
+          <StackPanel Margin="18,4,4,4" Spacing="14">
+            <TextBlock Text="Hesap" Classes="page" />
             <Border x:Name="LauncherCard" Classes="card">
               <StackPanel Spacing="10">
                 <TextBlock Text="Launcher hesabı" Classes="title" />

@@ -61,6 +61,24 @@ jobs:
             echo "::error title=açılış::kod $code: $(head -c 3000 smoke.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
           fi
           test "$code" -eq 124
+      - name: Ekran görüntüsü oyna
+        if: runner.os == 'Linux'
+        env:
+          MCSMP_TAB: '0'
+        run: |
+          sudo apt-get install -y imagemagick x11-utils >/dev/null
+          xvfb-run -a -s "-screen 0 1100x700x24" bash -c 'publish/linux-x64/McsmpPlayLauncher & pid=$!; sleep 15; import -window root shot.png; kill $pid'
+          convert shot.png -resize 900x -quality 55 -strip shot.jpg
+          base64 -w0 shot.jpg | fold -w 3900 | head -10 | awk '{printf "::notice title=shot-oyna-%02d::%s\n", NR, $0}'
+      - name: Ekran görüntüsü modlar
+        if: runner.os == 'Linux'
+        env:
+          MCSMP_TAB: '1'
+        run: |
+          sudo apt-get install -y imagemagick x11-utils >/dev/null
+          xvfb-run -a -s "-screen 0 1100x700x24" bash -c 'publish/linux-x64/McsmpPlayLauncher & pid=$!; sleep 15; import -window root shot.png; kill $pid'
+          convert shot.png -resize 900x -quality 55 -strip shot.jpg
+          base64 -w0 shot.jpg | fold -w 3900 | head -10 | awk '{printf "::notice title=shot-modlar-%02d::%s\n", NR, $0}'
       - uses: actions/upload-artifact@v4
         with:
           name: mcsmpplay-${{ matrix.rid }}
