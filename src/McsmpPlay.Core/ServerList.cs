@@ -13,7 +13,7 @@ public static class ServerList
         public Tag? Find(string name) => this.FirstOrDefault(p => p.Key == name).Value;
     }
 
-    public static void EnsureServer(string path, string name, string address)
+    public static void EnsureServer(string path, string name, string address, params string[] replaced)
     {
         var root = File.Exists(path) && new FileInfo(path).Length > 0 ? Read(path) : new Compound();
         if (root.Find("servers") is not { Value: TagList list } || (list.ElementType != 10 && list.Items.Count > 0))
@@ -30,16 +30,18 @@ public static class ServerList
             root.Add(new("servers", new Tag(9, list)));
         }
 
+        var removed = list.Items.RemoveAll(item => item is Compound c && c.Find("ip")?.Value is string old
+            && replaced.Contains(old, StringComparer.OrdinalIgnoreCase));
+
         bool exists = list.Items.OfType<Compound>().Any(c =>
             c.Find("ip")?.Value is string ip && ip.Equals(address, StringComparison.OrdinalIgnoreCase));
-        if (exists) return;
-
-        list.Items.Insert(0, new Compound
-        {
-            new("name", new Tag(8, name)),
-            new("ip", new Tag(8, address)),
-        });
-        Write(path, root);
+        if (!exists)
+            list.Items.Insert(0, new Compound
+            {
+                new("name", new Tag(8, name)),
+                new("ip", new Tag(8, address)),
+            });
+        if (!exists || removed > 0) Write(path, root);
     }
 
     public static Compound Read(string path)

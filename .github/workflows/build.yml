@@ -45,7 +45,7 @@ jobs:
       - name: Paketle
         shell: bash
         run: |
-          ver=1.0.0
+          ver=1.1.0
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ver="${GITHUB_REF_NAME#v}"; fi
           ./packaging/package.sh ${{ matrix.rid }} "$ver"
       - name: Açılış testi (pencere çökmeden açık kalmalı)

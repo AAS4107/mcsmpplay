@@ -24,6 +24,12 @@ File.WriteAllBytes(dat, [10, 0, 0, 9, 0, 7, .. "servers"u8, 0, 0, 0, 0, 0, 0]);
 ServerList.EnsureServer(dat, "a", "b");
 Check("boş listeye ekleme", Count() == 1);
 
+ServerList.EnsureServer(dat, "MCsmpPLAY", "MCsmpPLAY.aternos.me");
+ServerList.EnsureServer(dat, AppInfo.ServerName, AppInfo.ServerAddress, AppInfo.OldAddresses);
+var addresses = ((ServerList.TagList)ServerList.Read(dat).Find("servers")!.Value).Items
+    .Cast<ServerList.Compound>().Select(c => (string)c.Find("ip")!.Value).ToList();
+Check("eski adres yenisiyle değişir", addresses.Contains("oyna.mcsmpplay.com.tr") && !addresses.Contains("MCsmpPLAY.aternos.me"));
+
 // status parsing
 var up = ServerPing.Parse("""{"version":{"name":"Paper 1.21.4"},"players":{"online":3,"max":20}}""");
 Check("açık sunucu sürümü", up is { Online: true, GameVersion: "1.21.4", Players: 3 });

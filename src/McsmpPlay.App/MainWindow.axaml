@@ -48,7 +48,7 @@
             <DockPanel>
               <Button x:Name="PlayButton" DockPanel.Dock="Right" Classes="play" Content="OYNA" Click="OnPlay" />
               <StackPanel Spacing="8" VerticalAlignment="Center">
-                <TextBlock Text="MCsmpPLAY.aternos.me" FontWeight="Bold" />
+                <TextBlock Text="oyna.mcsmpplay.com.tr" FontWeight="Bold" />
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <ComboBox x:Name="VersionBox" Width="170" PlaceholderText="Sürüm" />
                   <TextBlock Text="sunucuyla aynı sürüm" Classes="muted" VerticalAlignment="Center" />

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCsmpPLAY</title>
+<meta name="description" content="MCsmpPLAY Minecraft sunucusu: oyna.mcsmpplay.com.tr. Launcher'ı indir ve katıl.">
+<style>
+:root{--bg:#0c111f;--card:#141b2d;--line:#26304a;--text:#eef1ff;--muted:#8f9bba;--green:#4af2a8;--purple:#b78bff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+a{color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0}
+.logo{font-weight:900;font-size:24px}.logo b{color:var(--green)}
+nav a{margin-left:18px;color:var(--muted);text-decoration:none;font-weight:600}
+nav a:hover{color:var(--green)}
+.hero{position:relative;border-radius:22px;overflow:hidden;min-height:430px;background:#0b1026}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero div{position:relative;padding:44px 32px}
+h1{font-size:clamp(40px,8vw,68px);line-height:1.05;font-weight:900}
+.hero p{color:#c5cdeb;margin:8px 0 22px}
+button,.btn{font:inherit;font-weight:800;border:0;border-radius:12px;padding:13px 24px;cursor:pointer;text-decoration:none;display:inline-block}
+.primary{background:linear-gradient(135deg,#4af2a8,#19b97c);color:#052016}
+.ghost{background:#0c111fdd;color:var(--text);border:1px solid var(--line)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+section{padding-top:56px}
+h2{font-size:28px;margin-bottom:16px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin-bottom:6px}.card p,.muted{color:var(--muted)}
+.card .btn{margin-top:14px}
+form{max-width:420px;display:grid;gap:10px}
+input{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0f1526;color:var(--text)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+[hidden]{display:none!important}
+footer{padding:56px 0 28px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="logo">MCsmp<b>PLAY</b></span>
+    <nav><a href="#indir">İndir</a><a href="#nasil">Nasıl oynanır</a><a href="#hesap">Hesap</a></nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div>
+        <h1>MCsmpPLAY</h1>
+        <p>Arkadaşlarınla aynı dünyada</p>
+        <span class="row">
+          <a class="btn primary" href="#indir">Launcher'ı indir</a>
+          <button class="ghost" id="copy" type="button">oyna.mcsmpplay.com.tr · Kopyala</button>
+        </span>
+      </div>
+    </div>
+
+    <section id="indir">
+      <h2>İndir</h2>
+      <div class="grid">
+        <div class="card"><h3>Windows</h3><p>64 bit, zip</p><a class="btn primary" data-file="windows-x64.zip">İndir</a></div>
+        <div class="card"><h3>macOS (M serisi)</h3><p>Apple işlemci</p><a class="btn primary" data-file="macos-apple-silicon.zip">İndir</a></div>
+        <div class="card"><h3>macOS (Intel)</h3><p>Intel işlemci</p><a class="btn primary" data-file="macos-intel.zip">İndir</a></div>
+        <div class="card"><h3>Ubuntu / Debian</h3><p>.deb paketi</p><a class="btn primary" data-file="ubuntu-amd64.deb">İndir</a></div>
+        <div class="card"><h3>Fedora</h3><p>.rpm paketi</p><a class="btn primary" data-file="fedora-x86_64.rpm">İndir</a></div>
+      </div>
+      <p class="muted" id="version"></p>
+    </section>
+
+    <section id="nasil">
+      <h2>Nasıl oynanır</h2>
+      <div class="grid">
+        <div class="card"><h3>1. Launcher'ı kur</h3><p>Sistemine uygun dosyayı indirip aç.</p></div>
+        <div class="card"><h3>2. Giriş yap</h3><p>Minecraft: Java Edition sahibi Microsoft hesabınla.</p></div>
+        <div class="card"><h3>3. OYNA'ya bas</h3><p>Modlar iner, oyun açılır ve sunucuya bağlanırsın.</p></div>
+      </div>
+    </section>
+
+    <section id="hesap">
+      <h2>Launcher hesabı</h2>
+      <p class="muted" id="off" hidden>Kayıt henüz açılmadı.</p>
+      <form id="account">
+        <input id="email" type="email" placeholder="E-posta" autocomplete="email" required aria-label="E-posta">
+        <input id="password" type="password" placeholder="Parola (en az 8 karakter)" minlength="8" autocomplete="current-password" required aria-label="Parola">
+        <span class="row">
+          <button class="primary" name="mode" value="signup">Kayıt ol</button>
+          <button class="ghost" name="mode" value="login">Giriş yap</button>
+        </span>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+  </main>
+
+  <footer>MCsmpPLAY, Mojang veya Microsoft ile bağlantılı resmi bir hizmet değildir.</footer>
+</div>
+
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const releases = "https://github.com/AAS4107/mcsmpplay/releases";
+
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText("oyna.mcsmpplay.com.tr"); $("copy").textContent = "Kopyalandı ✓"; }
+  catch { $("copy").textContent = "oyna.mcsmpplay.com.tr"; }
+};
+
+// İndirme düğmeleri son sürümdeki dosyalara bağlanır.
+const links = [...document.querySelectorAll("[data-file]")];
+links.forEach(a => a.href = releases);
+fetch("https://api.github.com/repos/AAS4107/mcsmpplay/releases/latest")
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(release => {
+    links.forEach(a => {
+      const asset = release.assets.find(x => x.name.endsWith(a.dataset.file));
+      if (asset) a.href = asset.browser_download_url;
+    });
+    $("version").textContent = "Sürüm " + release.tag_name;
+  })
+  .catch(() => $("version").textContent = "Dosyalar GitHub sürümler sayfasında.");
+
+const config = window.MCSMP || {};
+if (!config.supabaseUrl || !config.supabaseAnonKey) { $("account").hidden = true; $("off").hidden = false; }
+$("account").onsubmit = async event => {
+  event.preventDefault();
+  const signup = event.submitter?.value === "signup";
+  const buttons = $("account").querySelectorAll("button");
+  buttons.forEach(b => b.disabled = true);
+  $("message").textContent = "Bekle…";
+  try {
+    const url = config.supabaseUrl.replace(/\/$/, "") + "/auth/v1/" + (signup ? "signup" : "token?grant_type=password");
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { apikey: config.supabaseAnonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.msg || data.error_description || data.message || "İşlem başarısız.");
+    $("password").value = "";
+    $("message").textContent = data.access_token
+      ? "Hesabın hazır. Launcher'da aynı bilgilerle giriş yap."
+      : "E-postandaki onay bağlantısına tıkla.";
+  } catch (error) {
+    $("message").textContent = error instanceof TypeError ? "Bağlantı kurulamadı." : error.message;
+  } finally {
+    buttons.forEach(b => b.disabled = false);
+  }
+};
+
+// Piksel gece manzarası
+function draw() {
+  const canvas = $("sky"), w = canvas.clientWidth, h = canvas.clientHeight, C = 16, d = devicePixelRatio || 1;
+  canvas.width = w * d; canvas.height = h * d;
+  const g = canvas.getContext("2d"); g.scale(d, d);
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#0b1026"); sky.addColorStop(.55, "#1d2552"); sky.addColorStop(1, "#3a3672");
+  const box = (color, x, y, width, height) => { g.fillStyle = color; g.fillRect(x, y, width, height); };
+  box(sky, 0, 0, w, h);
+  let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) box("#b9d8ff", random() * w, random() * h * .55, 2, 2);
+  if (w > 700) box("#fff1c2", w - 130, 40, 56, 56);
+  const snap = y => Math.floor(y / C) * C, top = x => snap(h * .84 + 16 * Math.sin(x * .23 + 1));
+  const columns = Math.ceil(w / C);
+  for (let x = 0; x < columns; x++) {
+    let y = snap(h * .62 + 40 * Math.sin(x * .17)); box("#1b3157", x * C, y, C + 1, h - y);
+    y = snap(h * .73 + 30 * Math.sin(x * .11 + 2.4)); box("#17405a", x * C, y, C + 1, h - y);
+  }
+  for (let x = 0; x < columns; x++) {
+    box("#0f332c", x * C, top(x), C + 1, h - top(x));
+    box("#144a3c", x * C, top(x), C + 1, C * 2);
+    box("#2fb578", x * C, top(x), C + 1, C / 2);
+  }
+  for (let x = 3; x < columns - 2; x += 9) {
+    box("#3b2a24", x * C, top(x) - 32, C, 32);
+    box("#176b4e", x * C - C, top(x) - 64, C * 3, 32);
+    box("#1f8a62", x * C - 8, top(x) - 80, 32, 32);
+  }
+}
+addEventListener("resize", draw); draw();
+</script>
+</body>
+</html>

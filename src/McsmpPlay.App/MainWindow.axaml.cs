@@ -96,7 +96,8 @@ public partial class MainWindow : Window
     {
         await RunAsync(() =>
         {
-            ServerList.EnsureServer(Path.Combine(_gameDir, "servers.dat"), AppInfo.ServerName, AppInfo.ServerAddress);
+            ServerList.EnsureServer(Path.Combine(_gameDir, "servers.dat"), AppInfo.ServerName, AppInfo.ServerAddress,
+                AppInfo.OldAddresses);
             return Task.CompletedTask;
         });
         await RunAsync(async () =>

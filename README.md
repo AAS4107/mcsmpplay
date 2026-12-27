@@ -1,6 +1,6 @@
 # MCsmpPLAY Launcher
 
-C# (.NET 10, Avalonia, NuGet) ile yazılmış, `MCsmpPLAY.aternos.me` sunucusu için Minecraft: Java Edition launcher'ı.
+C# (.NET 10, Avalonia, NuGet) ile yazılmış, `oyna.mcsmpplay.com.tr` sunucusu için Minecraft: Java Edition launcher'ı.
 
 - Sunucuyu çok oyunculu listesine ekler, oyun açılınca otomatik bağlanır.
 - Fabric + Sodium, Lithium, Iris, Complementary shader, ses modları ve Replay Mod'u Modrinth'ten indirir.
@@ -25,6 +25,15 @@ macOS paketi Apple onaylı değildir: ilk açılışta Sistem Ayarları → Gizl
    `service_role` anahtarını **asla** koyma.
 
 Ayar boşsa launcher hesabı ekranı gizlenir. Launcher hesabı arayüzde bir kapıdır, sunucuyu korumaz.
+
+## Alan adı (oyna.mcsmpplay.com.tr)
+1. `mcsmpplay.com.tr` DNS ayarlarında adı `oyna` olan iki **NS** kaydı ekle: `galileo.aternos.org` ve `columbus.aternos.org`.
+2. Aternos → sunucun → **Domains** sayfasına `oyna.mcsmpplay.com.tr` yazıp ekle. Yayılması 24 saati bulabilir.
+
+## Site
+`docs/` klasörü sitedir. GitHub → Settings → Pages → **Deploy from a branch** → `main` / `/docs`.
+Kayıt ve giriş için `docs/config.js` içine Supabase adresini ve **anon** anahtarını yaz.
+Supabase → Authentication → URL Configuration → **Site URL** alanına sitenin adresini yaz.
 
 ## Android
 Bu launcher Android'de çalışmaz; Java Edition'ı Android'de açmak ayrı bir yerel çalışma ortamı gerektirir.

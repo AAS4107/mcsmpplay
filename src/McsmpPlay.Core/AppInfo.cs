@@ -3,7 +3,9 @@ namespace McsmpPlay.Core;
 public static class AppInfo
 {
     public const string ServerName = "MCsmpPLAY";
-    public const string ServerAddress = "MCsmpPLAY.aternos.me";
+    public const string ServerAddress = "oyna.mcsmpplay.com.tr";
+    /// <summary>Earlier addresses; their entries are removed from the server list.</summary>
+    public static readonly string[] OldAddresses = ["MCsmpPLAY.aternos.me"];
     public const int ServerPort = 25565;
     public const string FallbackGameVersion = "1.21.11";
 
