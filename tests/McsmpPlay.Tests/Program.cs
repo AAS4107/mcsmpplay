@@ -33,6 +33,8 @@ Check("eski adres yenisiyle değişir", addresses.Contains("oyna.mcsmpplay.com.t
 // status parsing
 var up = ServerPing.Parse("""{"version":{"name":"Paper 1.21.4"},"players":{"online":3,"max":20}}""");
 Check("açık sunucu sürümü", up is { Online: true, GameVersion: "1.21.4", Players: 3 });
+var proxy = ServerPing.Parse("""{"version":{"name":"Velocity 1.7.2-1.21.11"},"players":{"online":0,"max":20}}""");
+Check("vekil sunucuda en yeni sürüm", proxy.GameVersion == "1.21.11");
 var down = ServerPing.Parse("""{"version":{"name":"● Offline"},"players":{"online":0,"max":0}}""");
 Check("kapalı Aternos", down is { Online: false, GameVersion: null });
 

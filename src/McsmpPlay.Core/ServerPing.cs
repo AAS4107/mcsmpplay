@@ -92,11 +92,12 @@ public static class ServerPing
         var version = doc.RootElement.GetProperty("version").GetProperty("name").GetString() ?? "";
         var online = players.GetProperty("online").GetInt32();
         var max = players.GetProperty("max").GetInt32();
-        var match = Regex.Match(version, @"\b(1\.\d{1,2}(\.\d{1,2})?|2\d\.\d(\.\d)?)\b");
+        // Proxies report a range such as "Velocity 1.7.2-1.21.11": the newest (last) one is wanted.
+        var match = Regex.Matches(version, @"\b(1\.\d{1,2}(\.\d{1,2})?|2\d\.\d(\.\d)?)\b").LastOrDefault();
         // Aternos answers for stopped servers with a placeholder that says Offline.
         var isUp = !version.Contains("Offline", StringComparison.OrdinalIgnoreCase) && max > 0;
         return new ServerStatus(isUp, online, max, isUp ? version : "Kapalı",
-            isUp && match.Success ? match.Value : null);
+            isUp ? match?.Value : null);
     }
 
     static void WriteVarInt(Stream s, int value)
