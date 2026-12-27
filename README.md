@@ -24,7 +24,7 @@ macOS paketi Apple onaylı değildir: ilk açılışta Sistem Ayarları → Gizl
 3. GitHub → Settings → Secrets and variables → Actions → **Variables**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`.
    `service_role` anahtarını **asla** koyma.
 
-Ayar boşsa launcher hesabı ekranı gizlenir. Launcher hesabı arayüzde bir kapıdır, sunucuyu korumaz.
+Proje adresi ve herkese açık (publishable) anahtar depoda hazırdır. Ayar boşsa launcher hesabı ekranı gizlenir. Launcher hesabı arayüzde bir kapıdır, sunucuyu korumaz.
 
 ## Alan adı (oyna.mcsmpplay.com.tr)
 1. `mcsmpplay.com.tr` DNS ayarlarında adı `oyna` olan iki **NS** kaydı ekle: `galileo.aternos.org` ve `columbus.aternos.org`.
