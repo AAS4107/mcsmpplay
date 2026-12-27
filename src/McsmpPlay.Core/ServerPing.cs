@@ -53,6 +53,18 @@ public static class ServerPing
         }
     }
 
+    /// <summary>The first address whose server answers as online; null when none does.</summary>
+    public static async Task<(string Address, ServerStatus Status)?> FirstOnlineAsync(
+        IEnumerable<string> addresses, Func<string, Task<ServerStatus>> query)
+    {
+        foreach (var address in addresses)
+        {
+            var status = await query(address);
+            if (status.Online) return (address, status);
+        }
+        return null;
+    }
+
     /// <summary>Follows _minecraft._tcp SRV like the game does (looked up over DNS-over-HTTPS).</summary>
     public static async Task<(string Host, int Port)> ResolveAsync(HttpClient http, string host, int port,
         CancellationToken ct = default)

@@ -6,6 +6,17 @@ C# (.NET 10, Avalonia, NuGet) ile yazılmış, `oyna.mcsmpplay.com.tr` sunucusu 
 - Fabric + Sodium, Lithium, Iris, Complementary shader, ses modları ve Replay Mod'u Modrinth'ten indirir.
 - Oyuna resmi Microsoft hesabıyla giriş yapılır (Java Edition gerekir).
 
+## Tek komutla kurulum
+Windows (PowerShell):
+
+    irm https://raw.githubusercontent.com/AAS4107/mcsmpplay/main/docs/install.ps1 | iex
+
+Linux ve macOS (Terminal):
+
+    curl -fsSL https://raw.githubusercontent.com/AAS4107/mcsmpplay/main/docs/install.sh | bash
+
+Ana adres (`oyna.mcsmpplay.com.tr`) yanıt vermezse `MCsmpPLAY.aternos.me` denenir.
+
 ## İndirme
 GitHub → **Actions** → son başarılı `build` → **Artifacts**. `v1.0.0` gibi bir etiket gönderilirse **Releases** altında da yayımlanır.
 

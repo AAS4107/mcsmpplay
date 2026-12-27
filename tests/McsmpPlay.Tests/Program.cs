@@ -24,12 +24,6 @@ File.WriteAllBytes(dat, [10, 0, 0, 9, 0, 7, .. "servers"u8, 0, 0, 0, 0, 0, 0]);
 ServerList.EnsureServer(dat, "a", "b");
 Check("boş listeye ekleme", Count() == 1);
 
-ServerList.EnsureServer(dat, "MCsmpPLAY", "MCsmpPLAY.aternos.me");
-ServerList.EnsureServer(dat, AppInfo.ServerName, AppInfo.ServerAddress, AppInfo.OldAddresses);
-var addresses = ((ServerList.TagList)ServerList.Read(dat).Find("servers")!.Value).Items
-    .Cast<ServerList.Compound>().Select(c => (string)c.Find("ip")!.Value).ToList();
-Check("eski adres yenisiyle değişir", addresses.Contains("oyna.mcsmpplay.com.tr") && !addresses.Contains("MCsmpPLAY.aternos.me"));
-
 // status parsing
 var up = ServerPing.Parse("""{"version":{"name":"Paper 1.21.4"},"players":{"online":3,"max":20}}""");
 Check("açık sunucu sürümü", up is { Online: true, GameVersion: "1.21.4", Players: 3 });
@@ -41,6 +35,17 @@ Check("kapalı Aternos", down is { Online: false, GameVersion: null });
 var srv = ServerPing.ParseSrv("""{"Answer":[{"data":"0 0 41234 a.aternos.host."}]}""");
 Check("SRV kaydı okunur", srv == ("a.aternos.host", 41234));
 Check("SRV yoksa boş", ServerPing.ParseSrv("""{"Status":3}""") is null);
+
+// fallback address
+string[] both = [AppInfo.ServerAddress, AppInfo.FallbackAddress];
+Task<ServerStatus> Fake1(string up2) => Task.FromResult(new ServerStatus(true, 0, 1, up2, null));
+var closed = new ServerStatus(false, 0, 0, "Kapalı", null);
+var first = await ServerPing.FirstOnlineAsync(both, _ => Fake1("x"));
+var second = await ServerPing.FirstOnlineAsync(both, h => h == AppInfo.FallbackAddress ? Fake1("x") : Task.FromResult(closed));
+var none = await ServerPing.FirstOnlineAsync(both, _ => Task.FromResult(closed));
+Check("ana adres açıksa o seçilir", first?.Address == AppInfo.ServerAddress);
+Check("ana adres kapalıysa yedek seçilir", second?.Address == AppInfo.FallbackAddress);
+Check("ikisi de kapalıysa bağlantı yok", none is null);
 
 // mod sync against a fake Modrinth
 var payload = Encoding.UTF8.GetBytes("jar");

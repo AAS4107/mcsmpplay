@@ -34,6 +34,7 @@ h2{font-size:28px;margin-bottom:16px}
 form{max-width:420px;display:grid;gap:10px}
 input{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0f1526;color:var(--text)}
 .row{display:flex;gap:10px;flex-wrap:wrap}
+pre{white-space:pre-wrap;word-break:break-all;user-select:all;background:#0f1526;border-radius:10px;padding:12px;margin:6px 0 14px;font-size:13px}
 [hidden]{display:none!important}
 footer{padding:56px 0 28px;color:var(--muted);font-size:13px}
 </style>
@@ -68,6 +69,16 @@ footer{padding:56px 0 28px;color:var(--muted);font-size:13px}
         <div class="card"><h3>Fedora</h3><p>.rpm paketi</p><a class="btn primary" data-file="fedora-x86_64.rpm">İndir</a></div>
       </div>
       <p class="muted" id="version"></p>
+    </section>
+
+    <section id="kur">
+      <h2>Tek komutla kur</h2>
+      <div class="card">
+        <h3>Windows (PowerShell)</h3>
+        <pre>irm https://raw.githubusercontent.com/AAS4107/mcsmpplay/main/docs/install.ps1 | iex</pre>
+        <h3>Linux ve macOS (Terminal)</h3>
+        <pre>curl -fsSL https://raw.githubusercontent.com/AAS4107/mcsmpplay/main/docs/install.sh | bash</pre>
+      </div>
     </section>
 
     <section id="nasil">

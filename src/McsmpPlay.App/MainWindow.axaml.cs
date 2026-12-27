@@ -96,8 +96,9 @@ public partial class MainWindow : Window
     {
         await RunAsync(() =>
         {
-            ServerList.EnsureServer(Path.Combine(_gameDir, "servers.dat"), AppInfo.ServerName, AppInfo.ServerAddress,
-                AppInfo.OldAddresses);
+            var list = Path.Combine(_gameDir, "servers.dat");
+            ServerList.EnsureServer(list, $"{AppInfo.ServerName} (yedek)", AppInfo.FallbackAddress);
+            ServerList.EnsureServer(list, AppInfo.ServerName, AppInfo.ServerAddress);
             return Task.CompletedTask;
         });
         await RunAsync(async () =>
@@ -110,7 +111,7 @@ public partial class MainWindow : Window
 
     async Task LoadVersionsAsync()
     {
-        var statusTask = QueryServerAsync();
+        var serverTask = FindServerAsync();
         List<string> versions;
         try { versions = (await new FabricInstaller(_http).GetSupportedVersionNames()).ToList(); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
@@ -119,21 +120,22 @@ public partial class MainWindow : Window
             StatusText.Text = "Sürüm listesi alınamadı. OYNA'ya basınca tekrar denenecek.";
         }
 
-        var status = await statusTask;
-        ServerText.Text = status.Online
+        var status = (await serverTask)?.Status;
+        ServerText.Text = status is not null
             ? $"● Açık — {status.Players}/{status.MaxPlayers} oyuncu — {status.Version}"
             : "○ Sunucu kapalı veya uykuda (Aternos'tan başlatılmalı)";
 
         VersionBox.ItemsSource = versions;
-        VersionBox.SelectedItem = new[] { status.GameVersion, _settings.Version, AppInfo.FallbackGameVersion }
+        VersionBox.SelectedItem = new[] { status?.GameVersion, _settings.Version, AppInfo.FallbackGameVersion }
             .FirstOrDefault(v => v is not null && versions.Contains(v)) ?? versions.FirstOrDefault();
     }
 
-    async Task<ServerStatus> QueryServerAsync()
-    {
-        var (host, port) = await ServerPing.ResolveAsync(_http, AppInfo.ServerAddress, AppInfo.ServerPort);
-        return await ServerPing.QueryAsync(host, port);
-    }
+    Task<(string Address, ServerStatus Status)?> FindServerAsync() => ServerPing.FirstOnlineAsync(
+        [AppInfo.ServerAddress, AppInfo.FallbackAddress], async address =>
+        {
+            var (host, port) = await ServerPing.ResolveAsync(_http, address, AppInfo.ServerPort);
+            return await ServerPing.QueryAsync(host, port);
+        });
 
     async void OnPlay(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
     {
@@ -183,7 +185,10 @@ public partial class MainWindow : Window
         };
         if (_settings.AutoJoin)
         {
-            option.ServerIp = AppInfo.ServerAddress;
+            StatusText.Text = "Sunucuya bakılıyor…";
+            if (await FindServerAsync() is not { } server)
+                throw new InvalidOperationException("Bağlanılamadı. Sunucu kapalı olabilir; Aternos'tan başlatıp tekrar dene.");
+            option.ServerIp = server.Address;
             option.ServerPort = AppInfo.ServerPort;
         }
 
