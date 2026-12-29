@@ -7,7 +7,11 @@ bin=McsmpPlayLauncher
 
 case "$rid" in
   win-*)
-    (cd "$out" && 7z a -r "../../dist/mcsmpplay-$ver-windows-x64.zip" . >/dev/null) ;;
+    one="publish/$rid-single"
+    dotnet publish src/McsmpPlay.App -c Release -r "$rid" --self-contained true -o "$one" \
+      -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true \
+      -p:EnableCompressionInSingleFile=true -p:DebugType=none
+    cp "$one/$bin.exe" "dist/mcsmpplay-$ver-windows-x64.exe" ;;
   osx-*)
     arch=$([ "$rid" = osx-arm64 ] && echo apple-silicon || echo intel)
     app="publish/$rid-app/MCsmpPLAY.app"

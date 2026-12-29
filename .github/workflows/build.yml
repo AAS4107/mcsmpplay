@@ -45,7 +45,7 @@ jobs:
       - name: Paketle
         shell: bash
         run: |
-          ver=1.2.0
+          ver=1.3.${{ github.run_number }}
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ver="${GITHUB_REF_NAME#v}"; fi
           ./packaging/package.sh ${{ matrix.rid }} "$ver"
       - name: Açılış testi (pencere çökmeden açık kalmalı)
@@ -84,9 +84,47 @@ jobs:
           name: mcsmpplay-${{ matrix.rid }}
           path: dist/*
           if-no-files-found: error
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: dotnet workload install android
+      - name: İmzalı APK ve AAB
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 ve ANDROID_KEY_PASSWORD secret'ları eksik"; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/key.keystore"
+          dotnet publish src/McsmpPlay.Android -c Release -o publish/android \
+            -p:ApplicationVersion=${{ github.run_number }} \
+            -p:ApplicationDisplayVersion=1.3.${{ github.run_number }} \
+            -p:AndroidKeyStore=true \
+            -p:AndroidSigningKeyStore="$RUNNER_TEMP/key.keystore" \
+            -p:AndroidSigningKeyAlias=mcsmpplay \
+            -p:AndroidSigningKeyPass=env:KEY_PASS \
+            -p:AndroidSigningStorePass=env:KEY_PASS
+          mkdir dist
+          cp publish/android/*-Signed.apk dist/mcsmpplay-android.apk
+          cp publish/android/*-Signed.aab dist/mcsmpplay-android.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcsmpplay-android
+          path: dist/*
+
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: package
+    # Android imzası eksik olsa da masaüstü paketleri yayımlanır
+    if: ${{ !cancelled() && needs.package.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    needs: [package, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -97,4 +135,5 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
+          TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.3.{0}', github.run_number) }}
+        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes
